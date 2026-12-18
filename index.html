@@ -105,6 +105,7 @@
   <div class="cat" id="o-cat"></div>
   <div class="clue" id="o-clue"></div>
   <div class="answer" id="o-answer"></div>
+  <div id="o-score-buttons" style="display:none"></div>
   <button id="o-reveal">Reveal Answer</button>
   <button class="secondary" id="o-close">Close</button>
 </div></div>
@@ -187,6 +188,8 @@
   const oClue = document.getElementById('o-clue');
   const oAnswer = document.getElementById('o-answer');
   const oReveal = document.getElementById('o-reveal');
+  const oClose = document.getElementById('o-close');
+  const oScoreButtons = document.getElementById('o-score-buttons');
 
   let current = null;
 
@@ -199,7 +202,19 @@
     oAnswer.textContent = '';
     oAnswer.dataset.answer = answer;
     oReveal.style.display = 'inline-block';
+    oClose.style.display = 'inline-block';
+    oScoreButtons.style.display = 'none';
+    oScoreButtons.innerHTML = '';
     overlay.classList.add('show');
+  }
+
+  function closeClueUsed() {
+    if (current) {
+      markUsed(current.ci, current.vi);
+      renderBoard();
+    }
+    overlay.classList.remove('show');
+    current = null;
   }
 
   boardEl.addEventListener('click', e => {
@@ -211,13 +226,30 @@
   oReveal.addEventListener('click', () => {
     oAnswer.textContent = oAnswer.dataset.answer;
     oReveal.style.display = 'none';
+    oClose.style.display = 'none';
+
+    const value = VALUES[current.vi];
+    const buttonsHtml = teams.map((t, i) =>
+      `<button data-team="${i}">${t.name} +$${value}</button>`
+    ).join('') + `<button class="secondary" data-team="none">No Points</button>`;
+    oScoreButtons.innerHTML = buttonsHtml;
+    oScoreButtons.style.display = 'block';
   });
 
-  document.getElementById('o-close').addEventListener('click', () => {
-    if (current) {
-      markUsed(current.ci, current.vi);
-      renderBoard();
+  oScoreButtons.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const teamIdx = btn.dataset.team;
+    if (teamIdx !== 'none') {
+      teams[Number(teamIdx)].score += VALUES[current.vi];
+      saveTeams();
+      renderTeams();
     }
+    closeClueUsed();
+  });
+
+  // Close before revealing: the square stays available, nothing is marked used.
+  oClose.addEventListener('click', () => {
     overlay.classList.remove('show');
     current = null;
   });
